@@ -37,7 +37,7 @@ export const experience = [
     },
     {
         company: "ReelData AI",
-        position: "Infrastructure Engineer Intern",
+        position: "DevOps Engineer Intern",
         location: "Halifax, NS",
         duration: "Sep 2026 - Present",
         image: "/logos/logo_reeldata.jpeg",
