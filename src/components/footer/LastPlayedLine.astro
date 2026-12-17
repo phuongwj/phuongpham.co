@@ -131,6 +131,27 @@
     text.style.setProperty("--lp-duration", `${text.scrollWidth / 26}s`);
   }
 
+  let resizeObserver: ResizeObserver | undefined;
+
+  // Rebuild the label from scratch and decide whether it needs to scroll.
+  // Safe to call repeatedly (e.g. on resize): it never stacks duplicated text.
+  function renderText(viewport: HTMLElement, text: HTMLElement, data: LastPlayed) {
+    const hasTrack = !!data.track && data.track !== "Nothing playing";
+
+    let label = "Nothing playing";
+    if (hasTrack) {
+      label = data.artist ? `${data.track} - ${data.artist}` : data.track!;
+      const name = document.createElement("b");
+      name.textContent = data.track!;
+      text.replaceChildren(name);
+      if (data.artist) text.append(` - ${data.artist}`);
+    } else {
+      text.textContent = label;
+    }
+
+    applyMarquee(viewport, text, label);
+  }
+
   async function loadLastPlayedLine() {
     const line = document.getElementById("lp-line");
     const art = document.getElementById("lp-line-art");
@@ -142,17 +163,6 @@
       const res = await fetch("/api/lastplayed");
       const data = (await res.json()) as LastPlayed;
       const hasTrack = !!data.track && data.track !== "Nothing playing";
-
-      let label = "Nothing playing";
-      if (hasTrack) {
-        label = data.artist ? `${data.track} · ${data.artist}` : data.track!;
-        const name = document.createElement("b");
-        name.textContent = data.track!;
-        text.replaceChildren(name);
-        if (data.artist) text.append(` · ${data.artist}`);
-      } else {
-        text.textContent = label;
-      }
 
       if (hasTrack && data.image) {
         const img = document.createElement("img");
@@ -166,7 +176,22 @@
       }
 
       line.removeAttribute("hidden");
-      applyMarquee(viewport, text, label);
+      renderText(viewport, text, data);
+
+      // The line shares a row with the copyright text, so its room changes when the
+      // window is resized. Watch the row (not the line itself, whose width changes
+      // every time the marquee toggles) and re-decide whether the text must scroll.
+      resizeObserver?.disconnect();
+      const row = line.parentElement;
+      if (row) {
+        let lastWidth = row.clientWidth;
+        resizeObserver = new ResizeObserver(() => {
+          if (row.clientWidth === lastWidth) return;
+          lastWidth = row.clientWidth;
+          renderText(viewport, text, data);
+        });
+        resizeObserver.observe(row);
+      }
     } catch {
       /* leave the line hidden — a failed fetch should not print an error here */
     }

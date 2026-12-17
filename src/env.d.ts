@@ -1,8 +1,7 @@
 /// <reference types="astro/client" />
 
 interface Env {
-  LASTFM_API_KEY: string;
-  LASTFM_USERNAME: string;
+  LISTENBRAINZ_USERNAME: string;
   GITHUB_TOKEN: string;
   GITHUB_USERNAME: string;
 }
